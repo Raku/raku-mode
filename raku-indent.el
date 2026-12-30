@@ -130,6 +130,25 @@
      (if (smie-rule-hanging-p)
          (smie-rule-parent 0)))
 
+    ;; An argument after a comma must line up with the first argument, even
+    ;; when an earlier argument has a default value.  `=' binds weaker than
+    ;; `,', so SMIE would otherwise align it with the default value.  A
+    ;; hanging `=' keeps the old behaviour, to stay in line with its value.
+    (`(:after . ",")
+     (when (smie-rule-parent-p "=")
+       (let ((open (nth 1 (syntax-ppss))))
+         (when (and open
+                    (eq (char-after open) ?\()
+                    (not (save-excursion
+                           (goto-char (cadr (smie-indent--parent)))
+                           (forward-char 1)
+                           (skip-chars-forward " \t")
+                           (or (eolp) (looking-at comment-start-skip)))))
+           (save-excursion
+             (goto-char (1+ open))
+             (forward-comment (point-max))
+             (cons 'column (current-column)))))))
+
     ;; Method chaining indentation
     (`(:before . ".")
      (when (raku-smie--method-chain-p)

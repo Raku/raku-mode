@@ -113,6 +113,38 @@ bar #`<foo> baz"
     (should (eq (raku-test-face-at 9) 'raku-twigil))
     (should (eq (raku-test-face-at 10) 'raku-var-name))))
 
+;;;; Indentation
+
+(defun raku-test-indent (content)
+  "Return CONTENT after indenting all of it in `raku-mode'."
+  (with-temp-buffer
+    (insert content)
+    (raku-mode)
+    (setq indent-tabs-mode nil)
+    (let ((inhibit-message t))
+      (indent-region (point-min) (point-max)))
+    (buffer-string)))
+
+(ert-deftest raku-indent/args-after-default-value ()
+  :tags '(indentation smie)
+  (should (equal (raku-test-indent "sub f(Int $x,\nInt $y = 5) { }\n")
+                 "sub f(Int $x,\n      Int $y = 5) { }\n"))
+  (should (equal (raku-test-indent "sub f(Int $x = 2,\nInt $y = 5) { }\n")
+                 "sub f(Int $x = 2,\n      Int $y = 5) { }\n"))
+  (should (equal (raku-test-indent "sub f(Int $x = 2, Int $y = 3,\nInt $z) { }\n")
+                 "sub f(Int $x = 2, Int $y = 3,\n      Int $z) { }\n"))
+  (should (equal (raku-test-indent "sub f(\nInt $x = 2,\nInt $y = 3,\nInt $z\n) { }\n")
+                 "sub f(\n    Int $x = 2,\n    Int $y = 3,\n    Int $z\n) { }\n")))
+
+(ert-deftest raku-indent/assignment-continuation ()
+  :tags '(indentation smie)
+  (should (equal (raku-test-indent "my %h = a => 1,\nb => 2;\n")
+                 "my %h = a => 1,\n        b => 2;\n"))
+  (should (equal (raku-test-indent "my %h =\na => 1,\nb => 2;\n")
+                 "my %h =\n    a => 1,\n    b => 2;\n"))
+  (should (equal (raku-test-indent "foo(my %h =\na => 1,\nb => 2);\n")
+                 "foo(my %h =\n       a => 1,\n       b => 2);\n")))
+
 (provide 'raku-mode-test)
 
 ;; Local Variables:
